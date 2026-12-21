@@ -5,6 +5,7 @@
 (function () {
   var BAZE = [
     'https://barbaragril-cyber.github.io/delavnica/',
+    'https://rezervacije.os-naklo.si/nkoda/q/',   // kode, narejene v NKodi
     new URL('.', location.href).href
   ];
 
@@ -46,10 +47,16 @@
     if (okno) { okno.remove(); okno = null; }
   }
 
+  // sprejme tudi http, velike črke in povezavo brez https://
   function jeNasa(povezava) {
     try {
-      var u = new URL(povezava, location.href).href;
-      return BAZE.some(function (b) { return u.indexOf(b) === 0; }) ? u : null;
+      var t = String(povezava).trim();
+      if (!/^[a-z]+:\/\//i.test(t) && /^[\w.-]+\.[a-z]{2,}\//i.test(t)) t = 'https://' + t;
+      var u = new URL(t, location.href);
+      var cel = u.href.replace(/^http:/i, 'https:');
+      var maleCrke = cel.toLowerCase();
+      return BAZE.some(function (b) { return maleCrke.indexOf(b.toLowerCase().replace(/^http:/, 'https:')) === 0 || maleCrke.indexOf(b.toLowerCase()) === 0; })
+        ? u.href : null;
     } catch (e) { return null; }
   }
 
@@ -84,25 +91,39 @@
     });
   }
 
-  // vsako sličico pomanjšamo in poskusimo dvakrat: navadno in »najtemnejši kanal« (za barvne kode z logotipom)
+  // okrašene kode (barvne, svetle na temnem, srčki, pikice) beremo na več načinov:
+  // vsaka sličica uporabi naslednji način, tako da bralnik ostane hiter
   var platno = document.createElement('canvas');
   var risar = platno.getContext('2d', { willReadFrequently: true });
-  var zadnjaTuja = 0;
+  var zadnjaTuja = 0, korak = 0;
+  var NACINI = [
+    { izrez: false, vel: 480, kanal: false, obrni: 'attemptBoth', meglica: 0 },
+    { izrez: true,  vel: 400, kanal: true,  obrni: 'dontInvert',  meglica: 0 },
+    { izrez: true,  vel: 400, kanal: false, obrni: 'attemptBoth', meglica: 0 },
+    { izrez: true,  vel: 400, kanal: true,  obrni: 'dontInvert',  meglica: 2 },
+    { izrez: false, vel: 320, kanal: true,  obrni: 'dontInvert',  meglica: 0 },
+    { izrez: true,  vel: 260, kanal: true,  obrni: 'dontInvert',  meglica: 1 }
+  ];
+
+  function preberi(video) {
+    var n = NACINI[korak++ % NACINI.length];
+    var vw = video.videoWidth, vh = video.videoHeight;
+    var sx = 0, sy = 0, sw = vw, sh = vh;
+    if (n.izrez) { sw = sh = Math.round(Math.min(vw, vh) * 0.8); sx = (vw - sw) / 2; sy = (vh - sh) / 2; }
+    var s = Math.min(1, n.vel / Math.max(sw, sh));
+    var w = Math.round(sw * s), h = Math.round(sh * s);
+    platno.width = w; platno.height = h;
+    risar.filter = n.meglica ? 'blur(' + n.meglica + 'px)' : 'none';
+    risar.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+    var d = risar.getImageData(0, 0, w, h).data;
+    if (n.kanal) for (var i = 0; i < d.length; i += 4) { var m = Math.min(d[i], d[i + 1], d[i + 2]); d[i] = d[i + 1] = d[i + 2] = m; }
+    return jsQR(d, w, h, { inversionAttempts: n.obrni });
+  }
 
   function beri(video) {
     if (!teci) return;
     if (video.readyState >= 2 && video.videoWidth) {
-      var s = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
-      var w = Math.round(video.videoWidth * s), h = Math.round(video.videoHeight * s);
-      platno.width = w; platno.height = h;
-      risar.drawImage(video, 0, 0, w, h);
-      var slika = risar.getImageData(0, 0, w, h);
-      var koda = jsQR(slika.data, w, h, { inversionAttempts: 'dontInvert' });
-      if (!koda) {
-        var d = slika.data;
-        for (var i = 0; i < d.length; i += 4) { var m = Math.min(d[i], d[i + 1], d[i + 2]); d[i] = d[i + 1] = d[i + 2] = m; }
-        koda = jsQR(d, w, h, { inversionAttempts: 'dontInvert' });
-      }
+      var koda = preberi(video);
       if (koda && koda.data) {
         var cilj = jeNasa(koda.data);
         if (cilj) {
@@ -113,10 +134,10 @@
           location.href = cilj;
           return;
         }
-        if (Date.now() - zadnjaTuja > 2500) {
+        if (Date.now() - zadnjaTuja > 4000) {
           zadnjaTuja = Date.now();
-          napis('To ni koda naše misije. Poišči pravo QR-kodo.', true);
-          setTimeout(function () { napis('Usmeri kamero v naslednjo QR-kodo.'); }, 2500);
+          napis('To ni koda naše misije. Prebrano: ' + String(koda.data).slice(0, 80), true);
+          setTimeout(function () { napis('Usmeri kamero v naslednjo QR-kodo.'); }, 4000);
         }
       }
     }
