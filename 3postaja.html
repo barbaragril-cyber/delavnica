@@ -220,11 +220,13 @@
       </div>
 
       <div class="msg" id="msg"></div>
+      <div id="naprej" hidden></div>
     </div>
   </div>
 
 </div>
 
+<script src="skener.js"></script>
 <script>
   // barvna mapa (isti odtenki kot legenda)
   const COLORS = {
@@ -320,6 +322,7 @@
     const val = normalize(answerEl.value);
     if (ACCEPT.has(val)){
       showMsg(true, "✅ Pravilno! Naslednja postaja je v učilnici za naravoslovje in biologijo.");
+      Skener.pokazi("naprej");
     } else {
       showMsg(false, "❌ Še ne. Preveri, kaj prikazuje slika, in poskusi znova (namig: na...).");
     }

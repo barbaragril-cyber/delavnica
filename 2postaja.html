@@ -85,6 +85,30 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     footer{ margin-top: 12px; font-size: .95rem; opacity: .8; }
+    .answers label{
+      display:flex; align-items:center; gap:8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.18);
+      cursor:pointer;
+    }
+    .answers input{ width:22px; height:22px; margin:0; accent-color:#22c55e; }
+    .answers label:has(input:checked){ border-color:#22c55e; background: rgba(34,197,94,0.15); }
+    .vnos{ margin-top: 14px; }
+    .vnos input[type=text]{
+      width:100%; box-sizing:border-box; margin-top:6px;
+      font-size:1.3rem; letter-spacing:.25em; text-transform:uppercase;
+      padding:10px 12px; border-radius:12px;
+      border:1px solid rgba(255,255,255,0.3); background:rgba(0,0,0,0.25); color:#fff;
+    }
+    .vnos .preveri{
+      width:100%; margin-top:12px; padding:12px; font-size:1.1rem; font-weight:700;
+      border-radius:12px; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.14); color:#fff; cursor:pointer;
+    }
+    .msg{ margin-top:12px; font-weight:700; }
+    .msg.ok{ color:#4ade80; }
+    .msg.bad{ color:#f87171; }
   </style>
 </head>
 
@@ -131,9 +155,9 @@
         <p style="margin:0 0 10px 0;"><strong>Vprašanje:</strong> Kaj so »možgani« računalnika?</p>
 
         <div class="answers">
-          <div><span class="tag">1</span> Monitor</div>
-          <div><span class="tag">2</span> Tipkovnica</div>
-          <div><span class="tag">3</span> Procesor</div>
+          <label><input type="radio" name="izbor" value="1"><span class="tag">1</span> Monitor</label>
+          <label><input type="radio" name="izbor" value="2"><span class="tag">2</span> Tipkovnica</label>
+          <label><input type="radio" name="izbor" value="3"><span class="tag">3</span> Procesor</label>
         </div>
 
         <p style="margin:12px 0 0 0;">
@@ -144,9 +168,44 @@
       <footer>
         Poveži skupaj: <strong>3 črke (iz listka)</strong> + <strong>številka (iz vprašanja)</strong> → naslednja učilnica.
       </footer>
+
+      <div class="vnos">
+        <label for="crke"><strong>Vpiši 3 črke iz listka:</strong></label>
+        <input type="text" id="crke" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="button" class="preveri" id="preveri">Preveri</button>
+        <div class="msg" id="msg"></div>
+        <div id="naprej" hidden></div>
+      </div>
     </div>
 
   </div>
+<script src="skener.js"></script>
+<script>
+  // pravilna rešitev: črke iz kodirne tabele in številka pred pravilnim odgovorom
+  const CRKE = "ANG";
+  const IZBOR = "3";
+
+  const msg = document.getElementById("msg");
+  function preveri(){
+    const crke = document.getElementById("crke").value.trim().toUpperCase();
+    const izbran = document.querySelector('input[name="izbor"]:checked');
+    const okCrke = crke === CRKE;
+    const okIzbor = izbran && izbran.value === IZBOR;
+    if (okCrke && okIzbor){
+      msg.className = "msg ok";
+      msg.innerHTML = "✅ Pravilno! Naslednja učilnica je <strong>" + CRKE + " " + IZBOR + "</strong>. Pojdite tja in poiščite naslednjo QR-kodo.";
+      Skener.pokazi("naprej");
+      return;
+    }
+    msg.className = "msg bad";
+    if (!izbran) msg.textContent = "❌ Izberi še odgovor na vprašanje.";
+    else if (!okCrke && !okIzbor) msg.textContent = "❌ Črke in odgovor še niso pravi. Poskusi znova.";
+    else if (!okCrke) msg.textContent = "❌ Črke še niso prave. Še enkrat preveri kodirno tabelo.";
+    else msg.textContent = "❌ Odgovor na vprašanje še ni pravi. Poskusi znova.";
+  }
+  document.getElementById("preveri").addEventListener("click", preveri);
+  document.getElementById("crke").addEventListener("keydown", (e) => { if (e.key === "Enter") preveri(); });
+</script>
 </body>
 </html>
 

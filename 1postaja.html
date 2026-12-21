@@ -8,7 +8,7 @@
     body { font-family: system-ui, Arial, sans-serif; padding: 24px; }
     .box { max-width: 700px; margin: auto; border: 2px solid #777; border-radius: 16px; padding: 20px; }
     h1 { margin-top: 0; }
-    input, button { font-size: 1.1rem; padding: 10px; margin-top: 10px; width: 100%; }
+    input, button { font-size: 1.1rem; padding: 10px; margin-top: 10px; width: 100%; box-sizing: border-box; }
     button { cursor: pointer; }
     .msg { margin-top: 16px; font-weight: bold; }
     a { display: inline-block; margin-top: 14px; }
@@ -61,10 +61,12 @@
   <button onclick="check()">Potrdi</button>
 
   <div id="message" class="msg"></div>
+  <div id="naprej" hidden></div>
 
   <a href="1namig.html">🤔 Potrebuješ namig?</a>
 </div>
 
+<script src="skener.js"></script>
 <script>
   function check() {
     const vnos = document.getElementById("answer").value;
@@ -75,6 +77,7 @@
         "✅ Pravilen rezultat!<br>" +
         "👉 Pojdite v <strong>učilnico št. 22</strong> (glejte načrt šole) in tam poiščite naslednjo QR-kodo.";
       msg.style.color = "green";
+      Skener.pokazi("naprej");
     } else {
       msg.textContent = "❌ To še ni pravo število. Poskusi znova.";
       msg.style.color = "red";
